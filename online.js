@@ -74,19 +74,51 @@ async function remoteFit(){
  let ctrl
  dlg.innerHTML=`<div class="spread"><small>Kindred</small><button onclick="dlg.close()">Close</button></div><h2>Virtual fitting room</h2><div class="row"><img class="pair" src="${portrait}"><img class="pair" id="garment"></div>
  <label for="choice">Garment</label><select id="choice">${clothes.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('')}</select>
- <button id="deviceFit" class="dark wide bar">Try on this device</button>
- <div class="muted">AI pose placement · No GPU queue or upload. Use a flat garment on a white background.</div>
- <details id="cloud"><summary>Generate with FASHN AI online</summary>
+ <details id="cloud" open><summary>Realistic try-on · FASHN AI</summary>
  <label for="kind">Garment photo</label><select id="kind"><option value="flat-lay">Garment alone</option><option value="model">Worn by a person</option></select>
- <p class="muted">One garment per render. Results can change patterns, fit and identity. Free shared GPU capacity is limited. Processing may take several minutes.</p>
+ <p class="muted">Face the camera with arms apart. Use a clear, evenly lit garment photo with the full design visible. Results can change patterns, fit and identity. Free shared GPU capacity is limited. Processing may take several minutes.</p>
  <label class="muted"><input type="checkbox" id="agree"> I have permission to send these two photos to the public <a href="https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5" target="_blank" rel="noopener">FASHN demo on Hugging Face</a>. Files may be cached and accessible by URL. I’m comfortable sharing them.</label>
- <button class="dark wide bar" id="create" disabled>Generate try-on</button><div id="status" role="status"></div></details>`
+ <button class="dark wide bar" id="create" disabled>Generate try-on</button><div id="status" role="status"></div></details>
+ <details id="personal"><summary>Use your free Hugging Face account</summary>
+ <p>Sign in on the <a href="https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5" target="_blank" rel="noopener noreferrer">official FASHN demo ↗</a>. Upload the same photos there, select the garment type and download your result. The public demo may cache photos and has usage limits.</p>
+ <p>Return here to compare the print and repair details privately.</p>
+ <label for="importFit">Import finished try-on</label><input style="display:block;width:100%" id="importFit" type="file" accept="image/jpeg,image/png,image/webp"></details>
+ <button id="deviceFit" class="dark wide bar">Private 2D preview</button>
+ <div class="muted">Flat overlay with AI pose placement · No GPU queue or upload. Use a flat garment on a white background.</div>
+`
  dlg.showModal()
  const choice=$('#choice'),kind=$('#kind'),agree=$('#agree'),create=$('#create'),status=$('#status')
  $('#deviceFit').onclick=()=>{ctrl?.abort();fitDevice(portrait,clothes[choice.selectedIndex])}
  function update(){ $('#garment').src=clothes[choice.selectedIndex].src;agree.checked=false;create.disabled=true }
  update();choice.onchange=update;kind.onchange=update;agree.onchange=()=>create.disabled=!agree.checked
  dlg.addEventListener('close',()=>ctrl?.abort(),{once:true})
+ function showResult(result,a){
+   dlg.innerHTML='<div class="spread"><small>AI preview</small><button onclick="dlg.close()">Close</button></div><div id="repair" hidden></div><div id="resultTools"><img id="rendered" alt="Try-on result"><img hidden id="referenceFabric" alt="Original garment"><button id="compareFabric" aria-pressed="false">Compare garment</button><div class="row"><button id="fix">Restore print</button><button id="undo" hidden>Undo</button><button id="flip">Original</button><button id="export">Download</button><button id="keep" class="dark">Save look</button></div></div>'
+   $('#rendered').src=result
+   const reference=$('#referenceFabric')
+   reference.src=a.original||a.src
+   $('#compareFabric').onclick=e=>{
+    reference.hidden=!reference.hidden
+    e.currentTarget.setAttribute('aria-pressed',String(!reference.hidden))
+    e.currentTarget.textContent=reference.hidden?'Compare garment':'Hide garment'
+    if(!reference.hidden)reference.scrollIntoView({block:'nearest'})
+   }
+   const initial=result
+   function updatePic(next){result=next;$('#rendered').src=result;$('#flip').textContent='Original';$('#undo').hidden=result===initial}
+   $('#fix').onclick=()=>repairOnline(result,{...a,src:reference.src},updatePic)
+   $('#undo').onclick=()=>updatePic(initial)
+   $('#flip').onclick=e=>{let after=$('#rendered').src===result;$('#rendered').src=after?portrait:result;e.target.textContent=after?'Generated':'Original'}
+   $('#export').onclick=()=>download(result)
+   $('#keep').onclick=()=>{state.saved.unshift({q:query||'Virtual fitting',demo:false,names:'AI preview · '+a.name,image:result});persist(()=>tip('Saved in this browser'));dlg.close()}
+ }
+ $('#importFit').onchange=async e=>{
+  const file=e.target.files[0],a=clothes[choice.selectedIndex]
+  if(!file)return
+  try{
+   const result=await reduce(file,true)
+   if(e.target.isConnected&&dlg.open&&a===clothes[choice.selectedIndex])showResult(result,a)
+  }catch{tip('Choose a JPG, PNG or WebP result.')}
+ }
  create.onclick=async()=>{
   if(!agree.checked)return
   ctrl=new AbortController()
@@ -94,44 +126,47 @@ async function remoteFit(){
   const start=Date.now(),timer=setInterval(()=>create.textContent='Generating · '+Math.floor((Date.now()-start)/1000)+'s',1000)
   create.textContent='Sending photos…'
   const timeout=setTimeout(()=>ctrl.abort(),420000)
-  choice.disabled=agree.disabled=kind.disabled=create.disabled=true
+  $('#importFit').disabled=choice.disabled=agree.disabled=kind.disabled=create.disabled=true
   status.textContent='Keep this tab open while the shared GPU processes your request.';status.scrollIntoView({block:'nearest'})
   try{
    async function request(path,options={}){
     let r=await fetch(space+path,{...options,signal,credentials:'omit',referrerPolicy:'no-referrer'})
+    if(r.status===429)throw Error('quota')
     if(!r.ok)throw Error('Service response '+r.status)
     return r
    }
    let form=new FormData()
-   for(let [i,s] of [portrait,a.src].entries())form.append('files',await (await fetch(s)).blob(),i+'.jpg')
+   for(let [i,s] of [portrait,a.src].entries()){
+    const blob=await (await fetch(s)).blob()
+    form.append('files',blob,i+(blob.type==='image/png'?'.png':'.jpg'))
+   }
    let paths=await(await request('upload',{method:'POST',body:form})).json()
-   let data=[...paths.map(path=>({path,meta:{_type:'gradio.FileData'}})),({'Bottom':'bottoms','One-piece':'one-pieces'})[a.category]||'tops',kind.value,30,1.5,42,true]
-   let job=await(await request('call/try_on',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data})})).json()
-   if(!job.event_id)throw Error()
-   let stream=await(await request('call/try_on/'+encodeURIComponent(job.event_id))).text()
-   let event=stream.match(/event: complete\s+data: ([^\n]+)/)
-   if(!event)throw Error(/quota/i.test(stream)?'quota':'busy')
-   let url=JSON.parse(event[1])[0].url
+   let data=[...paths.map(path=>({path,meta:{_type:'gradio.FileData'}})),({'Bottom':'bottoms','One-piece':'one-pieces'})[a.category]||'tops',kind.value,50,1.5,42,true]
+   const session_hash=crypto.randomUUID().replaceAll('-','')
+   const settings=await(await request('../config')).json()
+   const fn_index=settings.dependencies.find(d=>d.api_name==='try_on')?.id
+   if(fn_index==null)throw Error('busy')
+   const job=await(await request('queue/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data,fn_index,session_hash})})).json()
+   if(!job.event_id)throw Error('busy')
+   const stream=await(await request('queue/data?session_hash='+session_hash)).text()
+   const end=stream.split(/\r?\n/).filter(x=>x.startsWith('data: {')).map(x=>JSON.parse(x.slice(6))).find(x=>x.event_id===job.event_id&&x.msg==='process_completed')
+   if(!end?.success)throw Error(/quota|runs limit/i.test(stream)?'quota':'busy')
+   const image=end.output.data[0]
+   const url=image.url||(image.path&&space+'file='+encodeURI(image.path))
    if(!url.startsWith(space+'file='))throw Error()
    let file=await(await request(url.slice(space.length))).blob()
-   let result=await reduce(file)
+   let result=await reduce(file,true)
    if(signal.aborted)return
-   dlg.innerHTML='<div class="spread"><small>AI preview</small><button onclick="dlg.close()">Close</button></div><div id="repair" hidden></div><div id="resultTools"><img id="rendered"><div class="row"><button id="fix">Restore print</button><button id="undo" hidden>Undo</button><button id="flip">Original</button><button id="export">Download</button><button id="keep" class="dark">Save look</button></div></div>'
-   $('#rendered').src=result
-   const initial=result
-   function updatePic(next){result=next;$('#rendered').src=result;$('#flip').textContent='Original';$('#undo').hidden=result===initial}
-   $('#fix').onclick=()=>repairOnline(result,a,updatePic)
-   $('#undo').onclick=()=>updatePic(initial)
-   $('#flip').onclick=e=>{let after=$('#rendered').src===result;$('#rendered').src=after?portrait:result;e.target.textContent=after?'Generated':'Original'}
-   $('#export').onclick=()=>download(result)
-   $('#keep').onclick=()=>{state.saved.unshift({q:query||'Virtual fitting',demo:false,names:'AI preview · '+a.name,image:result});persist(()=>tip('Saved in this browser'));dlg.close()}
+   showResult(result,a)
   }catch(e){
-   create.textContent='Generate try-on';status.textContent=e.message==='quota'?'Generation unavailable. The free GPU quota is used up. Try later.':'Generation unavailable. The free service may be busy, offline or out of quota. Check your connection and try later.'
-   if(signal.aborted&&!dlg.open)return
+   create.textContent='Generate try-on';status.textContent=e.message==='quota'?'Generation unavailable. Free GPU limit reached. Try later or use your own account below.':'Generation unavailable. The free service may be busy, offline or out of quota. Check your connection and try later.'
+   if(signal.aborted&&!status.isConnected)return
+   if(!dlg.open)return
+   $('#personal').open=true
    let fallback=document.createElement('button');fallback.textContent='Use manual photo preview'
    fallback.onclick=()=>{dlg.close();looks=[[a]];idx=selected=0;positions={};trying=true;studio()}
    status.append(document.createElement('br'),fallback)
-   choice.disabled=agree.disabled=kind.disabled=false;agree.checked=false
+   $('#importFit').disabled=choice.disabled=agree.disabled=kind.disabled=false;agree.checked=false
   }finally{clearInterval(timer);clearTimeout(timeout)}
  }
 }

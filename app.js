@@ -19,10 +19,10 @@ function render(){
 }
 function closet(){main.innerHTML=`<small>${state.items.length} personal pieces</small><h1>Your wardrobe</h1><p>One piece per photo works best. Add several at once if you like.</p><div class="row chips">${['All',...cats].map(c=>`<button class="${filter===c?'on':''}" onclick="filter='${c}';closet()">${c}</button>`).join('')}</div><div class="grid"><button onclick="upload()" style="min-height:180px;border-style:dashed">＋ Add a piece</button>${state.items.map((a,i)=>filter==='All'||filter===a.category?`<button class="tile" onclick="edit(${i})"><img src="${a.src}"><b>${esc(a.name)}</b><br>${a.category} · ${styles[a.level]}</button>`:'').join('')}</div><button class="dark" onclick="demo=!state.items.length;reset();go('Studio')">Style an outfit →</button>`}
 function img(src){return new Promise((ok,no)=>{let a=new Image;a.onload=()=>ok(a);a.onerror=no;a.src=src})}
-async function reduce(f){
+async function reduce(f,detail=false){
  let u=URL.createObjectURL(f),a=await img(u);URL.revokeObjectURL(u)
  let c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(a.width,a.height));c.width=a.width*k;c.height=a.height*k
- let ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(a,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.88)
+ let ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(a,0,0,c.width,c.height);return detail?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.95)
 }
 async function analyze(src){
  let tone=await palette(src)
@@ -34,7 +34,7 @@ $('#files').onchange=e=>{queue=Array.from(e.target.files);e.target.value='';next
 async function next(){
  if(!queue.length)return go('Wardrobe')
  dlg.innerHTML='<p>Reading colours…</p>';dlg.showModal()
- let original;try{original=await reduce(queue.shift())}catch{dlg.close();alert('Use a JPG, PNG or WebP photo.');return next()}
+ let original;try{original=await reduce(queue.shift(),true)}catch{dlg.close();alert('Use a JPG, PNG or WebP photo.');return next()}
  let data;try{data=await analyze(original)}catch{}
  if(!dlg.open)return
  edit(-1,{original,tone:await palette(data?.cut||original),...data,src:data?.cut||original,name:data?.name||'',category:data?.category||'Top',id:Date.now()+'',level:1})
