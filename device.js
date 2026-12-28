@@ -43,7 +43,8 @@ async function fitDevice(src,item){
  try{
  const [photo,cloth]=await Promise.all([img(src),img(item.src)])
  let points
- try{points=await landmarks(photo)}catch{points=null}
+ let deadline
+ try{points=await Promise.race([landmarks(photo),new Promise(resolve=>{deadline=setTimeout(()=>resolve(null),15000)})])}catch{points=null}finally{clearTimeout(deadline)}
  if(!live())return
  const W=photo.width,H=photo.height
  const xy=(i,x,y)=>points&&points[i]?.visibility>.45?[points[i].x*W,points[i].y*H]:[x*W,y*H]
