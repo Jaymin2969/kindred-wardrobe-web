@@ -1,0 +1,68 @@
+:root{--ink:#301d29;--accent:#97194c;--wash:#f8e7ec;--line:#e9dce1}
+body{background:#fffaf6;color:var(--ink);font-family:system-ui,sans-serif}
+header{background:#fffdfa;border-color:var(--line)}
+i,small,em,#thinking,#status{color:var(--accent)}
+p,.muted{color:#705e66}
+button,select,input,textarea{border-color:#dfd0d5}
+button{transition:background .15s,transform .15s}
+button:hover,.on,.note{background:var(--wash)}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus,textarea:focus,select:focus{outline:3px solid #bf638c;outline-offset:2px}
+button.dark,button.active,#toast{background:var(--ink)}
+.dark:hover,#run,#send,#create{background:var(--accent)}
+.board{box-shadow:0 8px 28px #52223c0b}
+.board canvas{filter:sepia(.03)}
+h1,h2{font-weight:400}
+.tile,.note{border-radius:18px}
+.rail,.actions{display:flex;overflow-x:auto;gap:9px;scrollbar-width:thin;padding:6px 0;scroll-snap-type:x proximity}
+.rail figure{margin:0;flex:1 0 66px;min-width:0;scroll-snap-align:start}
+.rail img{width:100%;height:84px;object-fit:contain;background:#f5f0e9;border-radius:14px}
+.rail figcaption{font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center}
+dialog.online{background:#fffaf7;color:var(--ink);border-radius:26px}
+dialog.salon{width:min(95vw,550px)}
+dialog::backdrop{background:#30132388;backdrop-filter:blur(5px)}
+.salon .note{margin:8px 0;padding:13px;max-width:94%;border-bottom-left-radius:4px}
+.salon .user{margin-left:auto;background:#402335;color:white;width:fit-content;border-radius:17px 17px 4px 17px}
+.salon .assistant{background:white;border:1px solid var(--line)}
+.salon .assistant button{background:var(--wash);color:var(--accent);width:100%}
+.salon .welcome{padding:12px 0;font:21px/1.25 Georgia}
+.actions button{white-space:nowrap;background:#fff;border-color:#dbb4c3;color:#841639;font-size:13px;padding:8px 12px}
+#say{display:flex;align-items:center;background:white;border-radius:20px;box-shadow:0 3px 15px #42172a0a;border:1px solid #dfd0d5;padding:6px;gap:6px}
+#question{height:60px;padding:9px;border:none;resize:none}
+.salon details{padding:10px;color:#704052;font-size:14px}
+.salon details[open]{width:100%}
+.salon summary{cursor:pointer}
+#thread{max-height:36dvh}
+.salon #thread .note:last-child,.board,.online{animation:arrive .2s ease-out}
+#thinking:not(:empty){background:var(--wash);padding:9px 14px;border-radius:14px}
+@keyframes arrive{from{opacity:.5;transform:translateY(5px)}}
+@media(max-width:780px){
+ header strong{font-size:28px}header{gap:5px}nav button{font-size:14px}
+ main{margin-top:15px}.intro{order:0}.split{gap:6px}.split:not(:has(.intro)) .board{margin-top:8px}
+ .split:has(.intro){display:grid;grid-template-columns:100%;gap:12px}
+ .split:has(.intro)>section:first-child{display:contents}
+ .split:has(.intro) .board{order:0;width:100%;border-radius:22px;background:#eeece3}
+ .split:has(.intro) .board canvas{height:32dvh;min-height:205px;width:auto;max-width:100%;margin:auto}
+ .split:has(.intro) .tag{top:8px;left:8px;font-size:9px;padding:6px 10px}
+ .split:has(.intro)>section:first-child>.bar{order:3;margin:2px 0}
+ .intro{position:relative}.intro h1{font-size:37px;margin:8px 0}.intro p{display:none}
+ .intro>button:first-child{position:absolute;right:0;top:22px;background:var(--wash);color:var(--accent);font-size:12px;padding:8px}
+ .intro #ask{height:76px;padding:12px}.chips{margin:6px 0;gap:4px}
+ .chips button{padding:6px 10px}.intro .bar{margin:8px 0}
+ .salon h2{font-size:31px;margin:6px 0}.salon .rail img{height:64px}
+ .actions{gap:5px}.actions button{padding:6px 9px;font-size:12px}
+ .pair{border-radius:16px}#thread{max-height:32dvh}
+ .split:has(#pick) .board canvas{width:100%;height:auto}
+ .split:has(#pick) .intro{order:5}
+}
+@media(max-width:360px){.intro h1{font-size:31px}.intro>button:first-child{max-width:115px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.salon .assistant .rail figure{min-width:0;flex:1 1 0}
+.salon .rail figcaption{font-size:11px;white-space:normal;overflow-wrap:anywhere}
+.salon .assistant .rail img{height:56px}
+.salon .actions button{flex:1;padding:7px;font-size:12px;white-space:normal}
+.salon .actions{overflow:visible}
+.salon .assistant .rail{overflow:visible}
+.salon #thread{scroll-padding:8px}
+#repair .panels canvas{touch-action:none}
+@media(max-width:380px){.intro>button:first-child{max-width:120px;top:12px}.intro h1{font-size:30px}}

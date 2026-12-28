@@ -19,8 +19,17 @@ function accessoryAnswer(msg){
 function talk(){
  const key=JSON.stringify([query,demo,look().map(x=>x.name),state.pref])
  if(contextKey!==key){clearTalk();contextKey=key}
- dlg.className='online'
- dlg.innerHTML=`<div class="spread"><small>Kindred · AI stylist</small><button onclick="dlg.close()">Close</button></div><h2>Ask your stylist</h2><div class="muted">On-device chat · SmolLM2 downloads about 137 MB on first use. Your stylist sees item names and the occasion, not your photos. AI suggestions can include items you do not own.</div><div class="note"><b>${demo?"Current sample look":"Selected from your wardrobe"}</b><br>${look().map(a=>esc(a.name)).join(" · ")}</div><div id="thread"></div><div id="thinking" role="status"></div><form id="say"><textarea id="question" required maxlength="350" placeholder="How can I dress this up for dinner?"></textarea><div class="spread"><button class="dark" id="send">Send</button><button type="button" onclick="clearTalk();talk()">Clear chat</button></div></form>`
+ dlg.className='online salon'
+ dlg.innerHTML=`<div class="spread"><small>✳ &nbsp; Kindred stylist</small><button onclick="dlg.close()">Close</button></div>
+ <h2>Let’s style this.</h2>
+ <div class="rail">${strip(look())}</div>
+ <div id="thread" aria-live="polite"></div>
+ <div class="actions">${['Dress it up','Relax it','Try another look'].map(x=>`<button onclick="suggest(this.textContent)">${x}</button>`).join('')}</div>
+ <div id="thinking" role="status"></div>
+ <form id="say"><textarea id="question" required maxlength="350" placeholder="What should I wear tonight?"></textarea><button class="dark" id="send">Send</button></form>
+ <div class="spread"><button onclick="clearTalk();talk()">Clear chat</button><details><summary>Stylist settings</summary><p class="muted">Wardrobe checks and quick looks run instantly. Open questions use an on-device model. It can suggest pieces you don’t own.</p><select aria-label="Chat model" id="size"><option value="135">Light · 137 MB</option><option value="360">Larger · 365 MB</option></select></details></div>`
+ $('#size').value=sessionStorage.getItem('stylistSize')||'135'
+ $('#size').onchange=e=>{sessionStorage.setItem('stylistSize',e.target.value);clearTalk();talk()}
  if(!dlg.open)dlg.showModal()
  renderChat()
  $('#say').onsubmit=e=>{
@@ -28,11 +37,11 @@ function talk(){
   let msg=$('#question').value.trim()
   if(waiting||!msg)return
   thread.push({role:'user',content:msg});waiting=true;progressText='Loading the local model…';$('#question').value='';renderChat()
-  const grounded=accessoryAnswer(msg)
-  if(grounded){thread.push({role:'assistant',content:grounded});waiting=false;progressText='';renderChat();return}
+  const direct=accessoryAnswer(msg)||grounded(msg)
+  if(direct){thread.push({role:'assistant',content:direct});waiting=false;progressText='';renderChat();return}
   try{
    if(!assistant){
-    assistant=new Worker('stylist.mjs',{type:'module'})
+    assistant=new Worker('stylist.mjs?size='+$('#size').value,{type:'module'})
     assistant.onerror=chatError
     assistant.onmessage=({data})=>{
      if(data.error||(!data.reply&&!data.status))return chatError()
@@ -40,7 +49,7 @@ function talk(){
      renderChat()
     }
    }
-   assistant.postMessage([{role:'system',content:'You are a fashion stylist. Explain how to style the current outfit in two short sentences. Use only the supplied garment names. Avoid brand names and shopping lists. Current occasion: '+(query||'everyday')+'. Current outfit: '+look().map(a=>a.name).join(', ')+'. Available wardrobe: '+items().slice(0,15).map(a=>a.name).join(', ')+'. Preferences: '+state.pref.slice(0,180)},...thread.slice(-5)])
+   assistant.postMessage([{role:'system',content:'You are a fashion stylist. Explain how to style the current outfit in two short sentences. Use only the supplied garment names. Avoid brand names and shopping lists. Current occasion: '+(query||'everyday')+'. Current outfit: '+look().map(a=>a.name).join(', ')+'. Available wardrobe: '+items().slice(0,15).map(a=>a.name).join(', ')+'. Preferences: '+state.pref.slice(0,180)},...thread.slice(-5).map(({role,content})=>({role,content}))])
   }catch{chatError()}
  }
 }
@@ -48,7 +57,8 @@ function clearTalk(){assistant?.terminate();assistant=null;thread=[];waiting=fal
 function chatError(){assistant?.terminate();assistant=null;waiting=false;progressText='Could not start the model. Check your connection and available memory, then retry in an updated browser.';let old=thread.pop();if($('#question')&&old)$('#question').value=old.content;renderChat()}
 function renderChat(){
  if(!dlg.open||!$('#thread'))return
- $('#thread').innerHTML=thread.map(t=>'<div class="note"><b>'+(t.role==='user'?'You':'Stylist')+'</b><br>'+esc(t.content)+'</div>').join('')
+ $('#thread').innerHTML=thread.length?thread.map((t,i)=>`<div class="note ${t.role}">${esc(t.content)}${t.pieces?`<div class="rail">${strip(t.pieces)}</div><button onclick="applySuggestion(${i})">Wear this look →</button>`:''}</div>`).join(''):`<div class="welcome">I’d build around <b>${esc(look()[0]?.name||'a favourite')}</b>. What’s the mood?</div>`
+ dlg.querySelectorAll('.actions button').forEach(b=>b.disabled=waiting)
  $('#thread').scrollTop=$('#thread').scrollHeight;$('#thinking').textContent=progressText;$('#send').disabled=waiting
 }
 async function remoteFit(){
@@ -96,19 +106,27 @@ async function remoteFit(){
    if(!job.event_id)throw Error()
    let stream=await(await request('call/try_on/'+encodeURIComponent(job.event_id))).text()
    let event=stream.match(/event: complete\s+data: ([^\n]+)/)
-   if(!event)throw Error()
+   if(!event)throw Error(/quota/i.test(stream)?'quota':'busy')
    let url=JSON.parse(event[1])[0].url
    if(!url.startsWith(space+'file='))throw Error()
    let file=await(await request(url.slice(space.length))).blob()
    let result=await reduce(file)
    if(signal.aborted)return
-   dlg.innerHTML='<div class="spread"><small>AI preview</small><button onclick="dlg.close()">Close</button></div><img id="rendered"><div class="row"><button id="flip">Original</button><button id="export">Download</button><button id="keep" class="dark">Save look</button></div>'
+   dlg.innerHTML='<div class="spread"><small>AI preview</small><button onclick="dlg.close()">Close</button></div><div id="repair" hidden></div><div id="resultTools"><img id="rendered"><div class="row"><button id="fix">Restore print</button><button id="undo" hidden>Undo</button><button id="flip">Original</button><button id="export">Download</button><button id="keep" class="dark">Save look</button></div></div>'
    $('#rendered').src=result
+   const initial=result
+   function updatePic(next){result=next;$('#rendered').src=result;$('#flip').textContent='Original';$('#undo').hidden=result===initial}
+   $('#fix').onclick=()=>repairOnline(result,a,updatePic)
+   $('#undo').onclick=()=>updatePic(initial)
    $('#flip').onclick=e=>{let after=$('#rendered').src===result;$('#rendered').src=after?portrait:result;e.target.textContent=after?'Generated':'Original'}
    $('#export').onclick=()=>download(result)
    $('#keep').onclick=()=>{state.saved.unshift({q:query||'Virtual fitting',demo:false,names:'AI preview · '+a.name,image:result});persist();dlg.close();tip('Saved in this browser')}
   }catch(e){
-   create.textContent='Generate try-on';status.textContent='Generation unavailable. The free service may be busy, offline or out of quota. Check your connection and try later.'
+   create.textContent='Generate try-on';status.textContent=e.message==='quota'?'Generation unavailable. The free GPU quota is used up. Try later.':'Generation unavailable. The free service may be busy, offline or out of quota. Check your connection and try later.'
+   if(signal.aborted&&!dlg.open)return
+   let fallback=document.createElement('button');fallback.textContent='Use manual photo preview'
+   fallback.onclick=()=>{dlg.close();looks=[[a]];idx=selected=0;positions={};trying=true;studio()}
+   status.append(document.createElement('br'),fallback)
    choice.disabled=agree.disabled=kind.disabled=false;agree.checked=false
   }finally{clearInterval(timer);clearTimeout(timeout)}
  }
