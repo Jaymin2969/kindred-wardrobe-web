@@ -30,6 +30,11 @@ function applySuggestion(i){
 function grounded(msg){
  const a=look().find(x=>['Top','One-piece','Layer'].includes(x.category))||look()[0]
  if(!a)return ''
+ if(/texture|fabric|material|layering/i.test(msg)){
+   const knit=/knit|cardigan|sweater|wool/i.test(a.name)
+   return 'For '+a.name+', '+(knit?'contrast the knit with a smooth cotton base. Leave the neckline open so both textures show.':'try one contrasting texture, like a ribbed knit against smooth cotton.')+' Keep the colours close so the fabrics stand out.'
+ }
+ if(/pattern|print|stripe|plaid|polka/i.test(msg))return 'For a look built around '+a.name+', pair a small print with a larger one. Try a narrow stripe and a wide check that share one colour. Leave the shoes and accessories plain.'
  if(/what.*(own|wardrobe|closet)|list my/i.test(msg))return 'I see '+items().map(x=>x.name).join(', ')+'.'
  if(!/cardigan|dress it up|more casual|style this|dinner|wedding|office|date night|interview/i.test(msg))return ''
  const casual=/casual|weekend|relax/i.test(msg)
