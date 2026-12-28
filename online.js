@@ -1,6 +1,24 @@
 const space='https://fashn-ai-fashn-vton-1-5.hf.space/gradio_api/'
 let assistant,thread=[],waiting=false,progressText=''
+let contextKey=''
+function accessoryAnswer(msg){
+ const shoes=/\b(shoes?|footwear|sneakers?|loafers?|boots?|heels?|sandals?)\b/i.test(msg)
+ const watch=/\b(watch|watches|wristwatch)\b/i.test(msg)
+ if(!shoes&&!watch)return ''
+ const formal=/wedding|engagement|formal|office|reception|interview|shaadi/i.test(query+' '+msg+' '+thread.slice(-4).map(t=>t.content).join(' '))
+ const outfit=look().filter(x=>!['Shoes','Accessory'].includes(x.category)).map(x=>x.name).join(' and ')||'your outfit'
+ return [shoes&&'shoes',watch&&'watch'].filter(Boolean).map(type=>{
+   const footwear=type==='shoes'
+   const matches=items().filter(x=>footwear?x.category==='Shoes':x.category==='Accessory'&&/watch/i.test(x.name))
+   const pick=matches.sort((a,b)=>formal?b.level-a.level:a.level-b.level)[0]
+   const idea=footwear?(formal?'polished neutral loafers':'low-profile sneakers'):(formal?'a slim watch with a leather strap':'a simple everyday watch')
+   if(!pick)return 'I can’t see '+(footwear?'any shoes':'a watch')+' in this wardrobe. For '+outfit+', consider '+idea+' if you have them. Add a photo to compare your own options.'
+   return 'From '+(demo?'the sample wardrobe':'your wardrobe')+', I’d pair '+pick.name+' with '+outfit+'. '+(footwear?'Repeat the shoe colour in one other detail, such as a bag or belt.':'Keep other wrist accessories minimal so the watch stands out.')
+ }).join(' ')
+}
 function talk(){
+ const key=JSON.stringify([query,demo,look().map(x=>x.name),state.pref])
+ if(contextKey!==key){clearTalk();contextKey=key}
  dlg.className='online'
  dlg.innerHTML=`<div class="spread"><small>Kindred · AI stylist</small><button onclick="dlg.close()">Close</button></div><h2>Ask your stylist</h2><div class="muted">On-device chat · SmolLM2 downloads about 137 MB on first use. Your stylist sees item names and the occasion, not your photos. AI suggestions can include items you do not own.</div><div class="note"><b>${demo?"Current sample look":"Selected from your wardrobe"}</b><br>${look().map(a=>esc(a.name)).join(" · ")}</div><div id="thread"></div><div id="thinking" role="status"></div><form id="say"><textarea id="question" required maxlength="350" placeholder="How can I dress this up for dinner?"></textarea><div class="spread"><button class="dark" id="send">Send</button><button type="button" onclick="clearTalk();talk()">Clear chat</button></div></form>`
  if(!dlg.open)dlg.showModal()
@@ -10,6 +28,8 @@ function talk(){
   let msg=$('#question').value.trim()
   if(waiting||!msg)return
   thread.push({role:'user',content:msg});waiting=true;progressText='Loading the local model…';$('#question').value='';renderChat()
+  const grounded=accessoryAnswer(msg)
+  if(grounded){thread.push({role:'assistant',content:grounded});waiting=false;progressText='';renderChat();return}
   try{
    if(!assistant){
     assistant=new Worker('stylist.mjs',{type:'module'})
@@ -25,14 +45,14 @@ function talk(){
  }
 }
 function clearTalk(){assistant?.terminate();assistant=null;thread=[];waiting=false;progressText=''}
-function chatError(){assistant?.terminate();assistant=null;waiting=false;progressText='Could not start the model. Check your connection and available memory, then retry in an updated browser.';thread.pop();renderChat()}
+function chatError(){assistant?.terminate();assistant=null;waiting=false;progressText='Could not start the model. Check your connection and available memory, then retry in an updated browser.';let old=thread.pop();if($('#question')&&old)$('#question').value=old.content;renderChat()}
 function renderChat(){
- if(!$('#thread'))return
+ if(!dlg.open||!$('#thread'))return
  $('#thread').innerHTML=thread.map(t=>'<div class="note"><b>'+(t.role==='user'?'You':'Stylist')+'</b><br>'+esc(t.content)+'</div>').join('')
  $('#thread').scrollTop=$('#thread').scrollHeight;$('#thinking').textContent=progressText;$('#send').disabled=waiting
 }
 async function remoteFit(){
- const clothes=look().filter(x=>['Top','Layer','Bottom','One-piece'].includes(x.category))
+ const clothes=[...new Set([...look(),...items()])].filter(x=>['Top','Layer','Bottom','One-piece'].includes(x.category))
  dlg.className='online'
  if(demo||!clothes.length||!state.photo){
   dlg.innerHTML='<small>Virtual fitting room</small><h2>Use your own photos</h2><p>Add a front-facing portrait in Profile and a separate garment photo. Choose your outfit in Studio, then open AI try-on.</p><div class="row"><button id="nextFit" class="dark"></button><button onclick="dlg.close()">Back</button></div>'
@@ -51,16 +71,17 @@ async function remoteFit(){
  dlg.showModal()
  const choice=$('#choice'),kind=$('#kind'),agree=$('#agree'),create=$('#create'),status=$('#status')
  function update(){ $('#garment').src=clothes[choice.selectedIndex].src;agree.checked=false;create.disabled=true }
- update();choice.onchange=update;agree.onchange=()=>create.disabled=!agree.checked
+ update();choice.onchange=update;kind.onchange=update;agree.onchange=()=>create.disabled=!agree.checked
  dlg.addEventListener('close',()=>ctrl?.abort(),{once:true})
  create.onclick=async()=>{
   if(!agree.checked)return
   ctrl=new AbortController()
   const signal=ctrl.signal,a=clothes[choice.selectedIndex]
-  const start=Date.now(),timer=setInterval(()=>status.textContent='Waiting for the shared GPU · '+Math.floor((Date.now()-start)/1000)+'s',1000)
+  const start=Date.now(),timer=setInterval(()=>create.textContent='Generating · '+Math.floor((Date.now()-start)/1000)+'s',1000)
+  create.textContent='Sending photos…'
   const timeout=setTimeout(()=>ctrl.abort(),420000)
   choice.disabled=agree.disabled=kind.disabled=create.disabled=true
-  status.textContent='Sending selected images…'
+  status.textContent='Keep this tab open while the shared GPU processes your request.';status.scrollIntoView({block:'nearest'})
   try{
    async function request(path,options={}){
     let r=await fetch(space+path,{...options,signal,credentials:'omit',referrerPolicy:'no-referrer'})
@@ -87,7 +108,7 @@ async function remoteFit(){
    $('#export').onclick=()=>download(result)
    $('#keep').onclick=()=>{state.saved.unshift({q:query||'Virtual fitting',demo:false,names:'AI preview · '+a.name,image:result});persist();dlg.close();tip('Saved in this browser')}
   }catch(e){
-   status.textContent='Generation unavailable. The free service may be busy, offline or out of quota. Check your connection and try later.'
+   create.textContent='Generate try-on';status.textContent='Generation unavailable. The free service may be busy, offline or out of quota. Check your connection and try later.'
    choice.disabled=agree.disabled=kind.disabled=false;agree.checked=false
   }finally{clearInterval(timer);clearTimeout(timeout)}
  }
