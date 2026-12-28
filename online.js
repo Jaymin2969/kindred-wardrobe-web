@@ -36,7 +36,7 @@ function talk(){
     assistant.onerror=chatError
     assistant.onmessage=({data})=>{
      if(data.error||(!data.reply&&!data.status))return chatError()
-     if(data.status){progressText=data.status}else{thread.push({role:'assistant',content:tidy(data.reply)});waiting=false;progressText=''}
+     if(data.status){progressText=data.status}else{thread.push({role:'assistant',content:checkedTip(data.reply)});waiting=false;progressText=''}
      renderChat()
     }
    }
@@ -118,4 +118,21 @@ function tidy(text){
  const plain=text.replaceAll('**','').trim()
  const end=Math.max(plain.lastIndexOf('. '),plain.lastIndexOf('! '),plain.lastIndexOf('? '))
  return end>30&&!/[.!?]$/.test(plain)?plain.slice(0,end+1):plain
+}
+
+function checkedTip(response){
+ const text=tidy(response)
+ const pieces=look()
+ const mismatch=pieces.find(piece=>{
+   const hue=hueOf(piece)
+   const noun=piece.name.toLowerCase().match(/[a-z]+/g)?.at(-1)
+   if(!noun||!hue)return false
+   return Array.from(intent(text).matchAll(/\b(black|white|grey|red|blue|purple|green|teal|brown|pink|beige|orange|yellow)\s+([a-z]+)/g))
+    .some(m=>m[2]===noun&&m[1]!==hue)
+ })
+ if(!mismatch)return text
+ const casual=/casual|relax|weekend/i.test(thread.at(-1)?.content||'')
+ const finishing=casual?'Choose clean sneakers and keep accessories simple.':'Try polished shoes and one subtle accessory for a dressier finish.'
+ const detail=/cardigan|jacket|blazer/i.test(mismatch.name)?(casual?'Wear it open over a plain tee with straight jeans.':'Wear it over a plain, light base with tailored trousers.'):mismatch.category==='Bottom'?'Pair it with a solid top and tuck in the front to define the waist.':'Let it be the focal point and keep the other pieces neutral.'
+ return 'Styling suggestion for '+mismatch.name+': '+detail+' '+finishing
 }
