@@ -7,7 +7,7 @@ const tip=m=>{$('#toast').hidden=false;$('#toast').textContent=m;clearTimeout(ti
 let req=indexedDB.open('kindred',1)
 req.onupgradeneeded=()=>req.result.createObjectStore('closet')
 req.onsuccess=()=>{db=req.result;let r=db.transaction('closet').objectStore('closet').get(1);r.onsuccess=()=>{if(r.result)state=r.result;demo=!state.items.length;go('Studio')}}
-function persist(){let t=db.transaction('closet','readwrite');t.objectStore('closet').put(state,1);t.onabort=()=>alert('Storage full. Changes could not be saved.')}
+function persist(done){let t=db.transaction('closet','readwrite');t.objectStore('closet').put(state,1);if(done)t.oncomplete=done;t.onabort=()=>alert('Storage full. Changes could not be saved.')}
 function reset(){selected=0;looks=[];idx=0;trying=false;positions={};pin=''}
 function go(t){main.className='';tab=t;filter='All';render();scrollTo(0,0)}
 function render(){
@@ -55,7 +55,7 @@ function silhouette(){
  return ratio>.44?'Longer leg line':ratio<.37?'Longer torso line':'Balanced'
 }
 function profile(){
- main.innerHTML=`<div style="max-width:580px;margin:auto"><h1>Your profile</h1><p>Use a front-facing, full-length photo in fitted clothing, with your arms slightly apart. Position and resize garments manually. </p>${state.photo?`<img class="photo" style="height:320px" src="${state.photo}"><p>${state.pose?'Pose detected':'Manual positioning'}</p>`:''}<div class="row"><button onclick="$('#portrait').click()">${state.photo?'Replace':'Add'} photo</button>${state.photo?`<button onclick="state.photo='';state.pose=null;trying=false;persist();profile()">Remove photo</button>`:''}</div><label for="line">Preferred silhouette</label><select id="line" onchange="state.line=this.value;persist()">${options(["Balanced","Longer leg line","Longer torso line","Relaxed silhouette"],state.line)}</select><p class="muted">Choose a preferred styling effect.</p><label for="pref">Style and fit preferences</label><textarea id="pref" placeholder="Relaxed fits, rich colours, soft fabrics…">${esc(state.pref)}</textarea><button class="dark" onclick="state.pref=$('#pref').value;persist();go('Studio')">Save & return</button><hr><p class="muted">Photos and saved looks stay in this browser. Chat runs on your device. Only AI try-on sends the two selected images to an external service, with your consent. Each device has its own wardrobe. Removing a piece or photo leaves saved snapshots intact.</p><button onclick="if(confirm('Erase this browser’s entire wardrobe, profile and saved images?')){clearTalk();state={items:[],saved:[],photo:'',pref:'',pose:null};demo=true;reset();ref='';refVec=null;query='';persist();go('Studio')}">Erase local data</button></div>`
+ main.innerHTML=`<div style="max-width:580px;margin:auto"><h1>Your profile</h1><p>Use a front-facing, full-length photo in fitted clothing, with your arms slightly apart. Position and resize garments manually. </p>${state.photo?`<img class="photo" style="height:320px" src="${state.photo}"><p>${state.pose?'Pose detected':'Manual positioning'}</p>`:''}<div class="row"><button onclick="$('#portrait').click()">${state.photo?'Replace':'Add'} photo</button>${state.photo?`<button onclick="state.photo='';state.pose=null;trying=false;persist();profile()">Remove photo</button>`:''}</div><label for="line">Preferred silhouette</label><select id="line" onchange="state.line=this.value;persist()">${options(["Balanced","Longer leg line","Longer torso line","Relaxed silhouette"],state.line)}</select><p class="muted">Choose a preferred styling effect.</p><label for="pref">Style and fit preferences</label><textarea id="pref" placeholder="Relaxed fits, rich colours, soft fabrics…">${esc(state.pref)}</textarea><button class="dark" onclick="state.pref=$('#pref').value;persist();go('Studio')">Save & return</button><hr><p class="muted">Photos and saved looks stay in this browser. Chat and on-device fitting run in your browser. Only optional cloud try-on sends the two selected images to an external service, with your consent. Each device has its own wardrobe. Removing a piece or photo leaves saved snapshots intact.</p><button onclick="if(confirm('Erase this browser’s entire wardrobe, profile and saved images?')){clearTalk();state={items:[],saved:[],photo:'',pref:'',pose:null};demo=true;reset();ref='';refVec=null;query='';persist();go('Studio')}">Erase local data</button></div>`
 }
 $('#portrait').onchange=async e=>{
  let file=e.target.files[0];if(!file)return
@@ -114,8 +114,8 @@ async function generate(){
  while(choices.length&&looks.length<3){choices.sort((a,b)=>b.v-a.v);let top=choices.shift().a;looks.push(top);for(let z of choices)z.v-=z.a.filter(x=>top.includes(x)&&x.category!=='Accessory').length*.72}
  query=prompt;idx=0;selected=0;positions={};go('Studio')
 }
-function save(){if(!$('canvas'))return;state.saved.unshift({q:query||(demo?titles[spreadIndex]:'My look'),demo,names:look().map(a=>a.name).join(', '),image:$('canvas').toDataURL('image/jpeg',.9)});persist();tip('Saved to your collection')}
-function download(src){let a=document.createElement('a');a.href=src;a.download='Kindred-look.'+(src.includes('jpeg')?'jpg':'png');a.click()}
+function save(){if(!$('canvas'))return;state.saved.unshift({q:query||(demo?titles[spreadIndex]:'My look'),demo,names:look().map(a=>a.name).join(', '),image:$('canvas').toDataURL('image/jpeg',.9)});persist(()=>tip('Saved to your collection'))}
+function download(src){let a=document.createElement('a');a.href=src;a.download='Kindred-look.'+(src.startsWith('data:image/jpeg')?'jpg':'png');a.click()}
 async function draw(){
  let id=++frame,c=$('canvas'),ctx=c.getContext('2d'),pieces=look(),images=await Promise.all(pieces.map(a=>img(a.src))),body=trying?await img(state.photo):null
  if(id!==frame)return

@@ -72,14 +72,18 @@ async function remoteFit(){
  }
  const portrait=state.photo
  let ctrl
- dlg.innerHTML=`<div class="spread"><small>FASHN VTON 1.5</small><button onclick="dlg.close()">Close</button></div><h2>Virtual fitting room</h2><div class="row"><img class="pair" src="${portrait}"><img class="pair" id="garment"></div>
+ dlg.innerHTML=`<div class="spread"><small>Kindred</small><button onclick="dlg.close()">Close</button></div><h2>Virtual fitting room</h2><div class="row"><img class="pair" src="${portrait}"><img class="pair" id="garment"></div>
  <label for="choice">Garment</label><select id="choice">${clothes.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('')}</select>
+ <button id="deviceFit" class="dark wide bar">Try on this device</button>
+ <div class="muted">AI pose placement · No GPU queue or upload. Use a flat garment on a white background.</div>
+ <details id="cloud"><summary>Generate with FASHN AI online</summary>
  <label for="kind">Garment photo</label><select id="kind"><option value="flat-lay">Garment alone</option><option value="model">Worn by a person</option></select>
  <p class="muted">One garment per render. Results can change patterns, fit and identity. Free shared GPU capacity is limited. Processing may take several minutes.</p>
  <label class="muted"><input type="checkbox" id="agree"> I have permission to send these two photos to the public <a href="https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5" target="_blank" rel="noopener">FASHN demo on Hugging Face</a>. Files may be cached and accessible by URL. I’m comfortable sharing them.</label>
- <button class="dark wide bar" id="create" disabled>Generate try-on</button><div id="status" role="status"></div>`
+ <button class="dark wide bar" id="create" disabled>Generate try-on</button><div id="status" role="status"></div></details>`
  dlg.showModal()
  const choice=$('#choice'),kind=$('#kind'),agree=$('#agree'),create=$('#create'),status=$('#status')
+ $('#deviceFit').onclick=()=>{ctrl?.abort();fitDevice(portrait,clothes[choice.selectedIndex])}
  function update(){ $('#garment').src=clothes[choice.selectedIndex].src;agree.checked=false;create.disabled=true }
  update();choice.onchange=update;kind.onchange=update;agree.onchange=()=>create.disabled=!agree.checked
  dlg.addEventListener('close',()=>ctrl?.abort(),{once:true})
@@ -120,7 +124,7 @@ async function remoteFit(){
    $('#undo').onclick=()=>updatePic(initial)
    $('#flip').onclick=e=>{let after=$('#rendered').src===result;$('#rendered').src=after?portrait:result;e.target.textContent=after?'Generated':'Original'}
    $('#export').onclick=()=>download(result)
-   $('#keep').onclick=()=>{state.saved.unshift({q:query||'Virtual fitting',demo:false,names:'AI preview · '+a.name,image:result});persist();dlg.close();tip('Saved in this browser')}
+   $('#keep').onclick=()=>{state.saved.unshift({q:query||'Virtual fitting',demo:false,names:'AI preview · '+a.name,image:result});persist(()=>tip('Saved in this browser'));dlg.close()}
   }catch(e){
    create.textContent='Generate try-on';status.textContent=e.message==='quota'?'Generation unavailable. The free GPU quota is used up. Try later.':'Generation unavailable. The free service may be busy, offline or out of quota. Check your connection and try later.'
    if(signal.aborted&&!dlg.open)return
