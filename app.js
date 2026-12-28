@@ -121,7 +121,7 @@ async function draw(){
  delete c.dataset.photo
  if(c.closest('.street')){
   try{
-   const photo=await img('assets/street.png')
+   const photo=await img('assets/street.jpg')
    if(id!==frame)return
    const side=photo.width/2
    ctx.fillStyle='#efece6';ctx.fillRect(0,0,900,986)
