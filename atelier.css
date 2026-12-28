@@ -117,3 +117,12 @@ main:has(.hanger) .hanger{margin-top:8px}
 #fitStatus{margin:12px 0;font-size:14px}
 #cloud{border-top:1px solid var(--line);margin-top:18px}
 #cloud summary{cursor:pointer;font-weight:600;padding:16px 0;color:var(--accent)}
+.viewSwitch{display:flex;padding:4px;background:var(--panel);border-radius:30px;margin:12px 0}
+.viewSwitch button{flex:1;border:none;background:transparent;border-radius:26px;min-height:44px}
+.viewSwitch button[aria-pressed=true]{background:#26271f;color:white}
+.board.street{overflow:hidden}
+.street .caption{top:12px;left:12px;background:#fffaf2ed;color:#28251f;border-radius:14px;padding:10px 13px}
+.street .caption span:first-child{font-size:clamp(15px,3.6vw,22px)}
+.street .caption span+span{color:#494437}
+.street .pages{bottom:0;background:#efece6;border-radius:24px}
+.board.street{padding-bottom:19px}.board.street canvas{padding:0;border-radius:0}.board.street .pages{bottom:2px}

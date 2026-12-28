@@ -117,7 +117,23 @@ async function generate(){
 function save(){if(!$('canvas'))return;state.saved.unshift({q:query||(demo?titles[spreadIndex]:'My look'),demo,names:look().map(a=>a.name).join(', '),image:$('canvas').toDataURL('image/jpeg',.9)});persist(()=>tip('Saved to your collection'))}
 function download(src){let a=document.createElement('a');a.href=src;a.download='Kindred-look.'+(src.startsWith('data:image/jpeg')?'jpg':'png');a.click()}
 async function draw(){
- let id=++frame,c=$('canvas'),ctx=c.getContext('2d'),pieces=look(),images=await Promise.all(pieces.map(a=>img(a.src))),body=trying?await img(state.photo):null
+ let id=++frame,c=$('canvas'),ctx=c.getContext('2d'),pieces=look()
+ delete c.dataset.photo
+ if(c.closest('.street')){
+  try{
+   const photo=await img('assets/street.png')
+   if(id!==frame)return
+   const side=photo.width/2
+   ctx.fillStyle='#efece6';ctx.fillRect(0,0,900,986)
+   ctx.drawImage(photo,spreadIndex%2*side+1,Math.floor(spreadIndex/2)*side+1,side-2,side-2,0,0,900,900)
+   c.dataset.photo=spreadIndex
+   return
+  }catch{
+   if(id===frame){$('#flatView').click();tip('Model image unavailable. Showing clothes only.')}
+   return
+  }
+ }
+ let images=await Promise.all(pieces.map(a=>img(a.src))),body=trying?await img(state.photo):null
  if(id!==frame)return
  ctx.fillStyle='#efece6';ctx.fillRect(0,0,900,986)
  let ox=0,w=900,oy=0,h=986

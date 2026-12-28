@@ -1,4 +1,4 @@
-let spreadIndex=0
+let spreadIndex=0,showModel=true
 const spreads=[[0,1,2,3],[9,8,11],[6,5,8,3],[4,7,2,3]]
 const titles=['Olive & linen','Evening in wine','Off duty','After five']
 const sampleLook=()=>spreads[spreadIndex].map(i=>samples[i])
@@ -25,6 +25,20 @@ function wireStudio(){
   let pos
   pic.onpointerdown=e=>pos=[e.clientX,e.clientY]
   pic.onpointerup=e=>{if(pos&&Math.abs(e.clientX-pos[0])>48&&Math.abs(e.clientY-pos[1])<48)browse(e.clientX<pos[0]?1:-1)}
+ }
+ if(demo&&!have&&!trying){
+  deck.insertAdjacentHTML('afterend','<div class="viewSwitch" role="group" aria-label="Sample outfit view"><button id="flatView">Clothes only</button><button id="modelView">On model</button></div>')
+  const change=on=>{
+   showModel=on
+   deck.classList.toggle('street',on)
+   $('#flatView').setAttribute('aria-pressed',String(!on))
+   $('#modelView').setAttribute('aria-pressed',String(on))
+   deck.querySelector('.caption span:last-child').textContent=on?'AI model':'Sample wardrobe'
+   pic.setAttribute('aria-label',(on?'AI model wearing ':'Clothes only: ')+look().map(a=>a.name).join(', '))
+  }
+  $('#flatView').onclick=()=>{change(false);draw()}
+  $('#modelView').onclick=()=>{change(true);draw()}
+  change(showModel)
  }
  const area=$('#ask').parentNode
  if(!have){
