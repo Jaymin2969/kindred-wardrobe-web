@@ -74,7 +74,9 @@ async function remoteFit(){
  let ctrl
  dlg.innerHTML=`<div class="spread"><small>Kindred</small><button onclick="dlg.close()">Close</button></div><h2>Virtual fitting room</h2><div class="row"><img class="pair" src="${portrait}"><img class="pair" id="garment"></div>
  <label for="choice">Garment</label><select id="choice">${clothes.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('')}</select>
- <details id="cloud" open><summary>Realistic try-on · FASHN AI</summary>
+ <button id="deviceFit" class="dark wide bar">Try on privately</button>
+ <div class="muted">2D preview with AI pose and lighting · No account or photo upload. First use downloads up to 31 MB. Use a flat garment on a white background.</div>
+ <details id="cloud"><summary>Realistic try-on · FASHN AI</summary>
  <label for="kind">Garment photo</label><select id="kind"><option value="flat-lay">Garment alone</option><option value="model">Worn by a person</option></select>
  <p class="muted">Face the camera with arms apart. Use a clear, evenly lit garment photo with the full design visible. Results can change patterns, fit and identity. Free shared GPU capacity is limited. Processing may take several minutes.</p>
  <label class="muted"><input type="checkbox" id="agree"> I have permission to send these two photos to the public <a href="https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5" target="_blank" rel="noopener">FASHN demo on Hugging Face</a>. Files may be cached and accessible by URL. I’m comfortable sharing them.</label>
@@ -83,8 +85,6 @@ async function remoteFit(){
  <p>Sign in on the <a href="https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5" target="_blank" rel="noopener noreferrer">official FASHN demo ↗</a>. Upload the same photos there, select the garment type and download your result. The public demo may cache photos and has usage limits.</p>
  <p>Return here to compare the print and repair details privately.</p>
  <label for="importFit">Import finished try-on</label><input style="display:block;width:100%" id="importFit" type="file" accept="image/jpeg,image/png,image/webp"></details>
- <button id="deviceFit" class="dark wide bar">Private 2D preview</button>
- <div class="muted">Flat overlay with AI pose placement · No GPU queue or upload. Use a flat garment on a white background.</div>
 `
  dlg.showModal()
  const choice=$('#choice'),kind=$('#kind'),agree=$('#agree'),create=$('#create'),status=$('#status')
