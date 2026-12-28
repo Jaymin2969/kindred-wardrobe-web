@@ -4,7 +4,7 @@ function strip(pieces){
 function suggest(action){
  const pool=items()
  const casual=action==='Relax it',dressy=action==='Dress it up'
- const seen=look()
+ const seen=thread.at(-1)?.pieces||look()
  const score=a=>(casual?2-a.level:dressy?a.level:0)+(seen.includes(a)?0:.4)
  const pieces=[]
  for(const c of ['Top','Bottom','Shoes','Accessory']){

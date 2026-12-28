@@ -1,0 +1,115 @@
+/* Hallmark · shape: Outfit folio · genre: editorial · theme: atelier · job: try · idea: "Start with the clothes and build a look around a real occasion." · vibe: "Warm linen and quiet editorial type"
+ * paper: oklch(98.8% .004 80) · accent: oklch(40% .05 248) · display: Bodoni Moda · body: DM Sans · hero: swipeable garment compositions · nav: thumb rail · footer: none · imagery: generated garment stills · signature: wardrobe folio
+ * axes: light/roman-serif/cool · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, separate the garments from the navigation */
+/* Atelier · warm paper and ink, one deep blue accent */
+@font-face{font-family:Moda;src:url(assets/bodoni-moda-latin-500-normal.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Sans;src:url(assets/dm-sans-latin-400-normal.woff2);font-weight:400 500;font-display:swap}
+@font-face{font-family:Sans;src:url(assets/dm-sans-latin-600-normal.woff2);font-weight:600 900;font-display:swap}
+:root{--dim:#20232175;--ink:#292823;--accent:#314a62;--paper:#fcfbf8;--wash:#e8edf1;--line:#dcdad4;--quiet:#676761;--panel:#efece6;--display:Moda,Georgia,serif;--sans:Sans,system-ui,sans-serif}
+html,body{overflow-x:clip}
+body,header,dialog,dialog.online{background:var(--paper);font-family:var(--sans);color:var(--ink)}
+p,.muted{color:var(--quiet)}
+strong,h1,h2,.caption span:first-child,.salon .welcome{font:500 40px/1.06 var(--display);letter-spacing:-.055em}
+strong{font-size:34px}
+h1{font-size:clamp(46px,5vw,72px);margin:0 0 16px}
+h1,h2{overflow-wrap:break-word}
+h2{font-size:36px}
+small,.tag{font:600 13px/1.4 var(--sans);text-transform:none;letter-spacing:0;color:var(--accent)}
+header{padding:16px max(5%,(100% - 1220px)/2);border-color:var(--line)}
+button,.actions button,input,select,textarea{border-radius:12px;border-color:var(--line);font-family:var(--sans)}
+button{font-weight:600;min-height:44px}
+button:focus-visible,input:focus,textarea:focus,select:focus,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.dark{border-radius:12px}
+nav button{display:flex;gap:7px;align-items:center;color:var(--quiet)}
+nav button.on{background:none;color:var(--accent);box-shadow:inset 0 -2px var(--accent);border-radius:0}
+main{margin:40px auto}
+.split{gap:6%;align-items:start}
+.split .intro{padding-top:10px}
+.board{position:relative;border-radius:24px;background:var(--panel);box-shadow:none}
+.board canvas{display:block;width:100%;height:auto;filter:none}
+.board:not(:has(~ .bar #pick)) canvas{touch-action:pan-y}
+.caption{position:absolute;top:22px;left:24px;display:grid;gap:3px;pointer-events:none}
+.caption span:first-child{font-size:25px;letter-spacing:-.04em}
+.caption span+span{font-size:12px;color:var(--quiet)}
+.heart,.pages button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:none;border-radius:50%}
+.heart{position:absolute;right:18px;top:18px;background:var(--paper)}
+.heart.liked svg{fill:var(--accent);color:var(--accent)}
+.pages{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px}
+.pages b{border-radius:12px;background:var(--quiet);opacity:.35;height:6px;width:6px}
+.pages .active{width:18px;opacity:1;background:var(--accent)}
+.boardTools button{border:none;font-weight:400;padding:6px 12px}
+.boardActions{display:flex;flex-wrap:nowrap;gap:10px}
+.boardActions button{flex:1;margin:0;font-size:14px}
+.boardActions .dark{background:var(--wash);color:var(--accent)}
+.boardActions .dark:hover,.actions button:hover{background:var(--accent);color:var(--paper)}
+.events>div{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important}
+.events button{display:grid;place-items:center;gap:8px;padding:14px 0;font-size:13px;background:var(--paper)}
+.events button[aria-pressed=true],.events button:hover{background:var(--wash);color:var(--accent);border-color:var(--accent)}
+#ask{margin:16px 0 0;height:104px;background:var(--paper)}
+.extras summary{cursor:pointer;padding:12px 0;color:var(--accent);font-size:14px}
+#run{height:54px;font-size:16px;margin-top:5px}
+#run:hover{background:var(--ink)}
+.salon .user{background:var(--accent)}
+.salon .actions button,.salon details,.salon .assistant button,.intro>button:first-child{color:var(--accent);border-color:var(--line)}
+.salon .actions button:hover{color:var(--paper)}
+.salon #say{box-shadow:none;border-color:var(--line)}
+.salon .rail img,.tile img,.photo,.pair{background:var(--panel)}
+.tile,.grid>button:first-child{border-radius:15px}
+.tile{padding:0 0 14px;overflow:hidden;text-align:center}
+.tile img{height:220px;padding:14px;border-radius:0}
+.tile p,.tile .row{justify-content:center;margin:8px}
+.grid .tile b{display:block;margin:0 8px}
+.tile b+br{display:none}
+.hanger{float:right;width:102px;stroke:currentColor;color:var(--accent)}
+.hanger g g{transform-origin:47px 20px;transform:translate(calc(var(--i)*4px),calc(var(--i)*4px)) rotate(calc(var(--i)*-5deg));transition:transform .45s cubic-bezier(.2,.75,.3,1) calc(var(--i)*55ms)}
+.hanger:hover g g,.hanger:active g g{transform:translate(calc(var(--i)*5px),calc(var(--i)*3px)) rotate(calc(var(--i)*12deg - 14deg))}
+dialog::backdrop{background:var(--dim);backdrop-filter:blur(6px)}
+#toast{bottom:104px;min-width:230px;text-align:center}
+@media(max-width:780px){
+ body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+ header{padding:10px 5%}strong{font-size:30px}header .dark{font-size:13px}
+ nav{position:fixed;z-index:4;bottom:0;left:0;right:0;padding:5px 3% calc(5px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ nav button{flex-direction:column;gap:3px;font-size:12px;padding:7px 0;justify-content:center}
+ nav button.on{box-shadow:none}nav button.on svg{stroke-width:2.5}
+ main{width:91%;margin:16px auto}
+ .split,.split:has(.intro){display:flex;gap:12px}
+ .split:has(.intro)>section:first-child{display:contents}
+ .split .intro{padding:0;position:static}
+ .split:has(.intro) .board{background:var(--panel);border-radius:18px}
+ .split:has(.intro) .board canvas,.split .board canvas{width:auto;max-width:100%;height:min(38dvh,88vw);min-height:0;margin:auto}
+ .split:has(#pick) .board canvas{height:auto;width:100%}
+ .caption{left:14px;top:12px;gap:1px}
+ .caption span:first-child{font-size:19px}.caption span+span{font-size:11px}
+ .heart{right:10px;top:9px}
+ .pages{bottom:0}
+ .intro h1{font-size:34px;margin:4px 0 14px}
+ .intro h1 br{display:none}
+ .events>div{gap:6px!important}
+ .events button{font-size:12px;gap:6px;padding:10px 1px}
+ .intro #ask{margin-top:12px;height:72px}
+ .extras summary{padding:9px 0;font-size:13px}
+ .intro .boardActions{margin-top:10px}
+ .boardActions button{max-width:none;position:static;min-height:45px;padding:9px}
+ .boardTools{width:100%}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .tile img{height:160px}.grid .tile .row{gap:2px}.tile button{padding:6px}
+ .split:has(#pick) .intro{order:5}
+}
+@media(prefers-reduced-motion:reduce){*,.hanger g g{transition:none!important;animation:none!important}}
+.viewer{width:min(92vw,530px)}
+.viewer img{width:100%;max-height:56dvh;object-fit:contain;border-radius:14px}
+.tile img[role=button]{cursor:zoom-in}
+.tile img[role=button]:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
+.portraitPage h1{margin-top:12px}
+.portraitPage label{margin-top:23px}
+main:has(.hanger) .grid>button:only-child{grid-column:1/-1;background:var(--panel);border-color:var(--quiet)}
+main:has(.hanger) .chips{display:none}
+main:has(.hanger) .hanger{margin-top:8px}
+.salon:has(.assistant .rail)>.rail{display:none}
+.salon:has(.assistant .rail) #thread{max-height:45dvh}
+.salon #thread .note{line-height:1.5}
+.salon .actions button{font-size:13px}
+@media(max-width:380px){.intro h1{font-size:30px}}
+.rail:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root{--field:#817d75}textarea,select,input:not([type=range]),#say{border-color:var(--field)}

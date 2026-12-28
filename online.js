@@ -22,11 +22,11 @@ function talk(){
  dlg.className='online salon'
  dlg.innerHTML=`<div class="spread"><small>✳ &nbsp; Kindred stylist</small><button onclick="dlg.close()">Close</button></div>
  <h2>Let’s style this.</h2>
- <div class="rail">${strip(look())}</div>
+ <div class="rail" tabindex="0" aria-label="Outfit pieces" role="group">${strip(look())}</div>
  <div id="thread" aria-live="polite"></div>
  <div class="actions">${['Dress it up','Relax it','Try another look'].map(x=>`<button onclick="suggest(this.textContent)">${x}</button>`).join('')}</div>
  <div id="thinking" role="status"></div>
- <form id="say"><textarea id="question" required maxlength="350" placeholder="What should I wear tonight?"></textarea><button class="dark" id="send">Send</button></form>
+ <form id="say"><textarea id="question" aria-label="Ask a styling question" required maxlength="350" placeholder="What should I wear tonight?"></textarea><button class="dark" id="send">Send</button></form>
  <div class="spread"><button onclick="clearTalk();talk()">Clear chat</button><details><summary>Stylist settings</summary><p class="muted">Wardrobe checks and quick looks run instantly. Open questions use an on-device model. It can suggest pieces you don’t own.</p><select aria-label="Chat model" id="size"><option value="135">Light · 137 MB</option><option value="360">Larger · 365 MB</option></select></details></div>`
  $('#size').value=sessionStorage.getItem('stylistSize')||'135'
  $('#size').onchange=e=>{sessionStorage.setItem('stylistSize',e.target.value);clearTalk();talk()}
@@ -57,7 +57,7 @@ function clearTalk(){assistant?.terminate();assistant=null;thread=[];waiting=fal
 function chatError(){assistant?.terminate();assistant=null;waiting=false;progressText='Could not start the model. Check your connection and available memory, then retry in an updated browser.';let old=thread.pop();if($('#question')&&old)$('#question').value=old.content;renderChat()}
 function renderChat(){
  if(!dlg.open||!$('#thread'))return
- $('#thread').innerHTML=thread.length?thread.map((t,i)=>`<div class="note ${t.role}">${esc(t.content)}${t.pieces?`<div class="rail">${strip(t.pieces)}</div><button onclick="applySuggestion(${i})">Wear this look →</button>`:''}</div>`).join(''):`<div class="welcome">I’d build around <b>${esc(look()[0]?.name||'a favourite')}</b>. What’s the mood?</div>`
+ $('#thread').innerHTML=thread.length?thread.map((t,i)=>`<div class="note ${t.role}">${esc(t.content)}${t.pieces?`<div class="rail" tabindex="0" aria-label="Outfit pieces" role="group">${strip(t.pieces)}</div><button onclick="applySuggestion(${i})">Wear this look →</button>`:''}</div>`).join(''):`<div class="welcome">I’d build around <b>${esc(look()[0]?.name||'a favourite')}</b>. What’s the mood?</div>`
  dlg.querySelectorAll('.actions button').forEach(b=>b.disabled=waiting)
  $('#thread').scrollTop=$('#thread').scrollHeight;$('#thinking').textContent=progressText;$('#send').disabled=waiting
 }
@@ -73,8 +73,8 @@ async function remoteFit(){
  const portrait=state.photo
  let ctrl
  dlg.innerHTML=`<div class="spread"><small>FASHN VTON 1.5</small><button onclick="dlg.close()">Close</button></div><h2>Virtual fitting room</h2><div class="row"><img class="pair" src="${portrait}"><img class="pair" id="garment"></div>
- <label>Garment</label><select id="choice">${clothes.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('')}</select>
- <label>Garment photo</label><select id="kind"><option value="flat-lay">Garment alone</option><option value="model">Worn by a person</option></select>
+ <label for="choice">Garment</label><select id="choice">${clothes.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('')}</select>
+ <label for="kind">Garment photo</label><select id="kind"><option value="flat-lay">Garment alone</option><option value="model">Worn by a person</option></select>
  <p class="muted">One garment per render. Results can change patterns, fit and identity. Free shared GPU capacity is limited. Processing may take several minutes.</p>
  <label class="muted"><input type="checkbox" id="agree"> I have permission to send these two photos to the public <a href="https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5" target="_blank" rel="noopener">FASHN demo on Hugging Face</a>. Files may be cached and accessible by URL. I’m comfortable sharing them.</label>
  <button class="dark wide bar" id="create" disabled>Generate try-on</button><div id="status" role="status"></div>`
